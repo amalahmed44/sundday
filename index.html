@@ -1,0 +1,1652 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sunday Patisserie — Interactive Bakery Counter</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg-pink: #f6d5df;
+  --stripe-light: #fbe8ee;
+  --burgundy: #5e192b;
+  --soft-pink: #e57a99;
+  --cream: #fffaf7;
+  --glass: rgba(255, 255, 255, 0.35);
+  --shadow: 0 20px 40px rgba(94, 25, 43, 0.15);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html {
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--bg-pink),
+    var(--bg-pink) 45px,
+    var(--stripe-light) 45px,
+    var(--stripe-light) 90px
+  );
+  color: var(--burgundy);
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow-x: hidden;
+  padding: 20px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+header {
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  z-index: 10;
+}
+
+.logo {
+  background: var(--burgundy);
+  color: var(--cream);
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 1.4rem;
+  padding: 10px 22px;
+  border-radius: 50px;
+  box-shadow: 0 6px 15px rgba(94, 25, 43, 0.2);
+  white-space: nowrap;
+}
+
+.fullscreen-btn {
+  background: var(--burgundy);
+  color: var(--cream);
+  border: none;
+  padding: 10px 18px;
+  border-radius: 50px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(94, 25, 43, 0.15);
+  transition: 0.2s;
+  white-space: nowrap;
+}
+
+.fullscreen-btn:hover {
+  background: #7a2239;
+  transform: scale(1.03);
+}
+
+body:fullscreen {
+  overflow-y: auto;
+}
+
+.counter-scene {
+  width: 100%;
+  max-width: 1100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  margin: auto 0;
+}
+
+.display-case {
+  width: 100%;
+  background: linear-gradient(
+    180deg,
+    rgba(255,255,255,0.55) 0%,
+    rgba(255,255,255,0.25) 100%
+  );
+  backdrop-filter: blur(8px);
+  border: 4px solid #fff;
+  border-radius: 40px 40px 16px 16px;
+  padding: 25px 35px;
+  box-shadow: var(--shadow), inset 0 0 30px rgba(255,255,255,0.6);
+  position: relative;
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding: 15px 0;
+  border-bottom: 6px solid rgba(255, 255, 255, 0.85);
+}
+
+.shelf:last-child {
+  border-bottom: none;
+}
+
+.pastry-item {
+  background: rgba(255, 255, 255, 0.65);
+  border-radius: 20px;
+  padding: 14px;
+  text-align: center;
+  cursor: grab;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 155px;
+  min-width: 0;
+  touch-action: none;
+}
+
+.pastry-item:active {
+  cursor: grabbing;
+  transform: scale(0.95);
+}
+
+.pastry-item.dragging,
+.drink-btn.dragging {
+  opacity: 0.45;
+  transform: scale(0.95);
+}
+
+.pastry-item:hover {
+  transform: translateY(-6px) scale(1.03);
+  background: #fff;
+  box-shadow: 0 12px 24px rgba(94, 25, 43, 0.12);
+}
+
+.item-cutout {
+  width: 110px;
+  height: 100px;
+  object-fit: contain;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 6px 8px rgba(94, 25, 43, 0.14));
+  pointer-events: none;
+  display: block;
+}
+
+.box-slot-cutout {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 4px 5px rgba(94, 25, 43, 0.14));
+  pointer-events: none;
+}
+
+.drink-cutout {
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin: 0 auto 4px;
+  display: block;
+  filter: drop-shadow(0 4px 6px rgba(94, 25, 43, 0.14));
+  pointer-events: none;
+}
+
+.item-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.item-price {
+  font-size: 0.85rem;
+  color: #8c4a5b;
+  font-weight: 600;
+}
+
+.bottom-counter {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr;
+  gap: 20px;
+  align-items: end;
+}
+
+.cash-register {
+  background: linear-gradient(145deg, #f3a6be, #df83a0);
+  border: 3px solid #fff;
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  min-width: 0;
+}
+
+.register-screen {
+  background: #2b1219;
+  color: #ff9ebb;
+  font-family: 'Courier New', monospace;
+  font-size: 1.8rem;
+  font-weight: bold;
+  padding: 10px;
+  border-radius: 12px;
+  border: 3px solid #f8d7e0;
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+
+.register-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.key {
+  background: var(--cream);
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: 0 3px 0 #b85d78;
+}
+
+.bakery-box-wrapper {
+  background: var(--cream);
+  border: 3px dashed #e598af;
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  min-width: 0;
+}
+
+.box-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+  margin-bottom: 10px;
+  color: var(--burgundy);
+}
+
+.box-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 65px);
+  gap: 10px;
+  background: #fdf0f4;
+  padding: 12px;
+  border-radius: 16px;
+  border: 2px solid #f3c6d3;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.box-grid.drag-over {
+  background: #f8dce5;
+  border-color: var(--burgundy);
+  border-style: dashed;
+  box-shadow: inset 0 0 0 3px rgba(94, 25, 43, 0.08);
+}
+
+.box-slot {
+  background: rgba(255,255,255,0.7);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  min-width: 0;
+}
+
+.box-slot.filled {
+  background: #fff;
+  box-shadow: 0 4px 10px rgba(94, 25, 43, 0.08);
+  animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.box-slot.filled:hover::after {
+  content: "−1";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--burgundy);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 3px 5px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quantity-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 5px;
+  border-radius: 50px;
+  background: var(--burgundy);
+  color: white;
+  border: 2px solid white;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.3); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.drinks-tray {
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  min-width: 0;
+}
+
+.drinks-list {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.drink-btn {
+  background: var(--cream);
+  border: 2px solid #f3c6d3;
+  border-radius: 16px;
+  padding: 10px 6px;
+  cursor: grab;
+  transition: 0.2s;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  touch-action: none;
+}
+
+.drink-btn:active {
+  cursor: grabbing;
+}
+
+.drink-btn:hover {
+  transform: translateY(-4px);
+  border-color: var(--burgundy);
+}
+
+.drink-btn small {
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: block;
+  margin-top: 4px;
+  color: var(--burgundy);
+}
+
+.action-bar {
+  background: var(--cream);
+  padding: 10px 14px 10px 24px;
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 10px 30px rgba(94, 25, 43, 0.15);
+}
+
+.btn-primary {
+  background: var(--burgundy);
+  color: #fff;
+  border: none;
+  padding: 12px 28px;
+  border-radius: 50px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-primary:hover {
+  background: #7a2239;
+  transform: scale(1.03);
+}
+
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(94, 25, 43, 0.35);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.modal-overlay.active {
+  display: flex;
+}
+
+.modal-card {
+  background: var(--cream);
+  width: 100%;
+  max-width: 720px;
+  border-radius: 32px;
+  padding: 35px;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 30px;
+  align-items: center;
+  box-shadow: 0 25px 60px rgba(94, 25, 43, 0.25);
+  position: relative;
+  animation: popIn 0.35s ease;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+.close-modal {
+  position: absolute;
+  top: 20px;
+  right: 22px;
+  background: #f3d5de;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: bold;
+  color: var(--burgundy);
+  z-index: 2;
+}
+
+.paper-bag {
+  width: 100%;
+  height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: transparent;
+}
+
+.bag-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 12px 15px rgba(94, 25, 43, 0.15));
+}
+
+.modal-details {
+  min-width: 0;
+}
+
+.modal-details h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.8rem;
+  margin-bottom: 14px;
+}
+
+.order-summary-list {
+  max-height: 140px;
+  overflow-y: auto;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #eed2da;
+  padding-bottom: 10px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+  padding: 4px 0;
+}
+
+.time-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f8e6ec;
+  padding: 10px 16px;
+  border-radius: 14px;
+  margin: 14px 0;
+  font-weight: 700;
+}
+
+.time-picker button {
+  background: var(--burgundy);
+  color: #fff;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* TABLET */
+@media (max-width: 1000px) {
+  body {
+    padding: 18px;
+    justify-content: flex-start;
+    gap: 24px;
+  }
+
+  .counter-scene {
+    margin: 0 auto;
+    gap: 20px;
+  }
+
+  .display-case {
+    padding: 22px;
+  }
+
+  .bottom-counter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .bakery-box-wrapper {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .cash-register {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .drinks-tray {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .box-grid {
+    grid-template-rows: repeat(2, 75px);
+  }
+
+  .box-slot-cutout {
+    width: 65px;
+    height: 65px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 650px) {
+  body {
+    padding: 14px;
+    gap: 18px;
+    justify-content: flex-start;
+    background-size: 70px 100%;
+  }
+
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo {
+    font-size: 1.12rem;
+    padding: 10px 15px;
+    width: fit-content;
+  }
+
+  header > div:nth-child(2) {
+    display: contents !important;
+  }
+
+  .action-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    justify-content: space-between;
+    padding: 7px 8px 7px 16px;
+    gap: 10px;
+    font-size: 0.8rem;
+  }
+
+  .action-bar span {
+    min-width: 0;
+    line-height: 1.35;
+  }
+
+  .btn-primary {
+    padding: 11px 23px;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .fullscreen-btn {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 9px 12px;
+    font-size: 0.7rem;
+  }
+
+  .counter-scene {
+    gap: 16px;
+    margin: 0 auto;
+  }
+
+  .display-case {
+    border-width: 3px;
+    border-radius: 28px 28px 15px 15px;
+    padding: 13px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .shelf {
+    display: contents;
+  }
+
+  .pastry-item {
+    min-height: 145px;
+    padding: 10px 6px;
+    border-radius: 16px;
+    gap: 2px;
+  }
+
+  .pastry-item:hover {
+    transform: none;
+  }
+
+  .item-cutout {
+    width: 100%;
+    max-width: 105px;
+    height: 86px;
+    margin-bottom: 5px;
+  }
+
+  .item-name {
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+
+  .item-price {
+    font-size: 0.75rem;
+    margin-top: 2px;
+  }
+
+  .bottom-counter {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .bakery-box-wrapper {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding: 14px;
+    border-radius: 20px;
+  }
+
+  .cash-register {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 12px 9px;
+    border-radius: 19px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .register-screen {
+    font-size: clamp(1.1rem, 5vw, 1.5rem);
+    padding: 10px 5px;
+    margin-bottom: 10px;
+    letter-spacing: 0;
+  }
+
+  .register-keys {
+    gap: 5px;
+  }
+
+  .key {
+    height: 11px;
+  }
+
+  .drinks-tray {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 12px 8px;
+    border-radius: 19px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .box-title {
+    font-size: 1rem;
+    margin-bottom: 9px;
+  }
+
+  .box-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 62px);
+    gap: 7px;
+    padding: 8px;
+    border-radius: 13px;
+  }
+
+  .box-slot {
+    border-radius: 9px;
+  }
+
+  .box-slot-cutout {
+    width: 90%;
+    height: 90%;
+    max-height: 55px;
+  }
+
+  .quantity-badge {
+    min-width: 19px;
+    height: 19px;
+    font-size: 0.62rem;
+    top: -5px;
+    right: -5px;
+  }
+
+  .drinks-list {
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .drink-btn {
+    padding: 7px 3px;
+    border-radius: 12px;
+    border-width: 1px;
+  }
+
+  .drink-btn:hover {
+    transform: none;
+  }
+
+  .drink-cutout {
+    width: 100%;
+    max-width: 52px;
+    height: 53px;
+    margin-bottom: 3px;
+  }
+
+  .drink-btn small {
+    font-size: 0.64rem;
+    line-height: 1.3;
+  }
+
+  .modal-overlay {
+    padding: 12px;
+    align-items: center;
+  }
+
+  .modal-card {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 25px 20px 20px;
+    border-radius: 25px;
+    max-width: 420px;
+    max-height: calc(100svh - 24px);
+    text-align: center;
+  }
+
+  .paper-bag {
+    height: 150px;
+    margin: 0 auto;
+    max-width: 220px;
+  }
+
+  .modal-details h2 {
+    font-size: 1.55rem;
+    margin-bottom: 10px;
+  }
+
+  .order-summary-list {
+    max-height: 115px;
+    margin-bottom: 10px;
+  }
+
+  .summary-row {
+    font-size: 0.82rem;
+  }
+
+  .time-picker {
+    padding: 9px 12px;
+    margin: 12px 0;
+  }
+
+  .close-modal {
+    top: 12px;
+    right: 12px;
+  }
+
+  #confirmStep .paper-bag {
+    height: 170px;
+  }
+
+  #confirmStep .btn-primary {
+    width: 100%;
+  }
+}
+
+/* SMALL PHONES */
+@media (max-width: 380px) {
+  body {
+    padding: 10px;
+    gap: 14px;
+  }
+
+  .logo {
+    font-size: 1rem;
+    padding: 9px 12px;
+  }
+
+  .fullscreen-btn {
+    font-size: 0.65rem;
+    padding: 8px 9px;
+  }
+
+  .display-case {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .pastry-item {
+    min-height: 132px;
+    padding: 8px 4px;
+  }
+
+  .item-cutout {
+    height: 77px;
+  }
+
+  .item-name,
+  .item-price {
+    font-size: 0.7rem;
+  }
+
+  .bottom-counter {
+    gap: 9px;
+  }
+
+  .bakery-box-wrapper {
+    padding: 11px;
+  }
+
+  .box-grid {
+    grid-template-rows: repeat(2, 55px);
+    gap: 6px;
+    padding: 7px;
+  }
+
+  .cash-register,
+  .drinks-tray {
+    padding: 10px 7px;
+  }
+
+  .register-screen {
+    font-size: 1.05rem;
+  }
+
+  .drink-cutout {
+    height: 45px;
+  }
+
+  .drink-btn small {
+    font-size: 0.58rem;
+  }
+}
+
+/* LANDSCAPE PHONES AND TABLETS */
+@media (max-width: 850px) and (orientation: landscape) {
+  body {
+    padding: 12px 18px;
+  }
+
+  .counter-scene {
+    max-width: 850px;
+  }
+
+  .display-case {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .shelf {
+    display: contents;
+  }
+
+  .bottom-counter {
+    grid-template-columns: 0.8fr 1.5fr 1fr;
+  }
+
+  .bakery-box-wrapper {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .cash-register {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .drinks-tray {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .box-grid {
+    grid-template-rows: repeat(2, 48px);
+  }
+
+  .box-slot-cutout {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* TOUCH DRAG VISUAL */
+.touch-drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.92;
+  transform: translate(-50%, -50%) scale(1.08);
+  width: 112px;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 250, 247, 0.96);
+  border: 2px solid #e598af;
+  border-radius: 20px;
+  box-shadow: 0 14px 35px rgba(94, 25, 43, 0.25);
+  padding: 8px;
+}
+
+.touch-drag-ghost img {
+  width: 78px;
+  height: 70px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.touch-drag-ghost span {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--burgundy);
+}
+
+.touch-drag-ghost.drag-invalid {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">Sunday Patisserie</div>
+
+  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+    <div class="action-bar">
+      <span id="statusText">Your box is empty</span>
+      <button class="btn-primary" id="checkoutBtn" type="button" onclick="openCheckout()" disabled>
+        Done
+      </button>
+    </div>
+
+    <button class="fullscreen-btn" id="fullscreenBtn" type="button" onclick="toggleFullscreen()">
+      ⛶ Enter Full Screen
+    </button>
+  </div>
+</header>
+
+<main class="counter-scene">
+
+  <section class="display-case" aria-label="Pastry Display Case">
+
+    <div class="shelf">
+
+      <div class="pastry-item" draggable="true" data-name="Classic Cinnamon Roll" data-price="5.00" data-asset-id="cinnamon" onclick="addItem('Classic Cinnamon Roll', 5.00, 'cinnamon')">
+        <img class="item-cutout" src="cinnamon.png" alt="Cinnamon Roll" />
+        <div class="item-name">Cinnamon Roll</div>
+        <div class="item-price">$5.00</div>
+      </div>
+
+      <div class="pastry-item" draggable="true" data-name="Strawberry Swirl" data-price="5.50" data-asset-id="strawberry" onclick="addItem('Strawberry Swirl', 5.50, 'strawberry')">
+        <img class="item-cutout" src="strawberry.png" alt="Strawberry Swirl" />
+        <div class="item-name">Strawberry Swirl</div>
+        <div class="item-price">$5.50</div>
+      </div>
+
+      <div class="pastry-item" draggable="true" data-name="Butter Croissant" data-price="4.50" data-asset-id="croissant" onclick="addItem('Butter Croissant', 4.50, 'croissant')">
+        <img class="item-cutout" src="croissant.png" alt="Butter Croissant" />
+        <div class="item-name">Butter Croissant</div>
+        <div class="item-price">$4.50</div>
+      </div>
+
+    </div>
+
+    <div class="shelf">
+
+      <div class="pastry-item" draggable="true" data-name="Pink Glazed Donut" data-price="4.00" data-asset-id="donut" onclick="addItem('Pink Glazed Donut', 4.00, 'donut')">
+        <img class="item-cutout" src="donut.png" alt="Pink Glazed Donut" />
+        <div class="item-name">Pink Glazed Donut</div>
+        <div class="item-price">$4.00</div>
+      </div>
+
+      <div class="pastry-item" draggable="true" data-name="Berry Cream Cup" data-price="6.00" data-asset-id="berrycup" onclick="addItem('Berry Cream Cup', 6.00, 'berrycup')">
+        <img class="item-cutout" src="berrycup.png" alt="Berry Cream Cup" />
+        <div class="item-name">Berry Cream Cup</div>
+        <div class="item-price">$6.00</div>
+      </div>
+
+      <div class="pastry-item" draggable="true" data-name="Choco Brioche" data-price="5.50" data-asset-id="brioche" onclick="addItem('Choco Brioche', 5.50, 'brioche')">
+        <img class="item-cutout" src="brioche.webp" alt="Chocolate Brioche" />
+        <div class="item-name">Choco Brioche</div>
+        <div class="item-price">$5.50</div>
+      </div>
+
+    </div>
+
+  </section>
+
+  <section class="bottom-counter">
+
+    <div class="cash-register">
+      <div class="register-screen" id="totalDisplay">$0.00</div>
+
+      <div class="register-keys">
+        <div class="key"></div><div class="key"></div>
+        <div class="key"></div><div class="key"></div>
+        <div class="key"></div><div class="key"></div>
+        <div class="key"></div><div class="key"></div>
+      </div>
+    </div>
+
+    <div class="bakery-box-wrapper">
+
+      <div class="box-title">
+        Your Bakery Box (<span id="boxCount">0</span>/6)
+      </div>
+
+      <div class="box-grid" id="boxGrid">
+        <div class="box-slot" onclick="removeItem(0)"></div>
+        <div class="box-slot" onclick="removeItem(1)"></div>
+        <div class="box-slot" onclick="removeItem(2)"></div>
+        <div class="box-slot" onclick="removeItem(3)"></div>
+        <div class="box-slot" onclick="removeItem(4)"></div>
+        <div class="box-slot" onclick="removeItem(5)"></div>
+      </div>
+
+    </div>
+
+    <div class="drinks-tray">
+
+      <div class="box-title">Add a Drink</div>
+
+      <div class="drinks-list">
+
+        <button class="drink-btn" draggable="true" data-name="Iced Matcha" data-price="4.50" data-asset-id="matcha" type="button" onclick="addItem('Iced Matcha', 4.50, 'matcha')">
+          <img class="drink-cutout" src="matcha.png" alt="Iced Matcha" />
+          <small>Matcha</small>
+        </button>
+
+        <button class="drink-btn" draggable="true" data-name="Iced Latte" data-price="4.00" data-asset-id="latte" type="button" onclick="addItem('Iced Latte', 4.00, 'latte')">
+          <img class="drink-cutout" src="latte.png" alt="Iced Latte" />
+          <small>Latte</small>
+        </button>
+
+        <button class="drink-btn" draggable="true" data-name="Hot Cocoa" data-price="4.50" data-asset-id="cocoa" type="button" onclick="addItem('Hot Cocoa', 4.50, 'cocoa')">
+          <img class="drink-cutout" src="cocoa.webp" alt="Hot Cocoa" />
+          <small>Cocoa</small>
+        </button>
+
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<div class="modal-overlay" id="modalOverlay">
+
+  <div class="modal-card" id="checkoutStep">
+
+    <button class="close-modal" type="button" onclick="closeModal()">✕</button>
+
+    <div class="paper-bag">
+      <img class="bag-image" src="bag.png" alt="Sunday Patisserie shopping bag">
+    </div>
+
+    <div class="modal-details">
+
+      <h2>Good things<br>come in pink.</h2>
+
+      <div class="order-summary-list" id="summaryList"></div>
+
+      <div class="summary-row" style="font-weight:700; font-size:1.1rem;">
+        <span>Total</span>
+        <span id="modalTotal">$0.00</span>
+      </div>
+
+      <div style="font-size:0.85rem; margin-top:12px;">
+        When's your sweet arrival?
+      </div>
+
+      <div class="time-picker">
+        <button type="button" onclick="changeTime(-1)">‹</button>
+        <span id="pickupTime">10:30 AM</span>
+        <button type="button" onclick="changeTime(1)">›</button>
+      </div>
+
+      <button class="btn-primary" type="button" style="width:100%;" onclick="confirmOrder()">
+        Wrap up my order
+      </button>
+
+    </div>
+  </div>
+
+  <div class="modal-card" id="confirmStep" style="display:none;">
+
+    <div class="paper-bag">
+      <img class="bag-image" src="bag.png" alt="Sunday Patisserie shopping bag">
+    </div>
+
+    <div class="modal-details">
+
+      <h2>A little bag.<br>A lovely day.</h2>
+
+      <p style="margin-bottom:14px; line-height:1.5;">
+        Your freshly packed box will be ready for pickup at:
+      </p>
+
+      <div style="font-size:1.6rem; font-weight:700; margin-bottom:20px;" id="confirmedTime">
+        10:30 AM
+      </div>
+
+      <button class="btn-primary" type="button" onclick="resetStore()">
+        Back to the counter
+      </button>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => {
+      console.error("Could not enter fullscreen:", err);
+    });
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  const btn = document.getElementById('fullscreenBtn');
+
+  if (document.fullscreenElement) {
+    btn.textContent = '⛶ Exit Full Screen';
+  } else {
+    btn.textContent = '⛶ Enter Full Screen';
+  }
+});
+
+const CUTOUT_ASSETS = {
+  cinnamon: "cinnamon.png",
+  strawberry: "strawberry.png",
+  croissant: "croissant.png",
+  donut: "donut.png",
+  berrycup: "berrycup.png",
+  brioche: "brioche.webp",
+  matcha: "matcha.png",
+  latte: "latte.png",
+  cocoa: "cocoa.webp"
+};
+
+let boxItems = [];
+const MAX_BOX_ITEMS = 6;
+
+const pickupSlots = [
+  "10:00 AM",
+  "10:30 AM",
+  "11:00 AM",
+  "11:30 AM",
+  "12:00 PM",
+  "01:00 PM"
+];
+
+let currentSlotIndex = 1;
+
+function getTotalQuantity() {
+  return boxItems.reduce((total, item) => total + item.quantity, 0);
+}
+
+function addItem(name, price, assetId) {
+  const existingItem = boxItems.find(
+    item => item.assetId === assetId
+  );
+
+  if (getTotalQuantity() >= MAX_BOX_ITEMS) {
+    document.getElementById('statusText').textContent =
+      "Your box is full (6/6)! Remove an item to add more.";
+    return;
+  }
+
+  if (existingItem) {
+    existingItem.quantity += 1;
+  } else {
+    boxItems.push({
+      name,
+      price,
+      assetId,
+      quantity: 1
+    });
+  }
+
+  updateUI();
+}
+
+/* Remove one quantity of the selected product */
+function removeItem(index) {
+  if (!boxItems[index]) return;
+
+  boxItems[index].quantity -= 1;
+
+  if (boxItems[index].quantity <= 0) {
+    boxItems.splice(index, 1);
+  }
+
+  updateUI();
+}
+
+/* DESKTOP DRAG AND DROP */
+function setupDesktopDragAndDrop() {
+  const products = document.querySelectorAll(
+    '.pastry-item[data-asset-id], .drink-btn[data-asset-id]'
+  );
+
+  const basket = document.getElementById('boxGrid');
+
+  products.forEach(product => {
+    product.addEventListener('dragstart', event => {
+      const draggedProduct = {
+        name: product.dataset.name,
+        price: Number(product.dataset.price),
+        assetId: product.dataset.assetId
+      };
+
+      event.dataTransfer.setData(
+        'text/plain',
+        JSON.stringify(draggedProduct)
+      );
+
+      event.dataTransfer.effectAllowed = 'copy';
+      product.classList.add('dragging');
+    });
+
+    product.addEventListener('dragend', () => {
+      product.classList.remove('dragging');
+      basket.classList.remove('drag-over');
+    });
+  });
+
+  basket.addEventListener('dragover', event => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    basket.classList.add('drag-over');
+  });
+
+  basket.addEventListener('dragleave', event => {
+    if (!basket.contains(event.relatedTarget)) {
+      basket.classList.remove('drag-over');
+    }
+  });
+
+  basket.addEventListener('drop', event => {
+    event.preventDefault();
+    basket.classList.remove('drag-over');
+
+    const productData = event.dataTransfer.getData('text/plain');
+    if (!productData) return;
+
+    try {
+      const product = JSON.parse(productData);
+
+      if (
+        !product.name ||
+        !Number.isFinite(product.price) ||
+        !product.assetId
+      ) {
+        return;
+      }
+
+      addItem(product.name, product.price, product.assetId);
+    } catch (error) {
+      console.error('Could not add dropped product:', error);
+    }
+  });
+}
+
+/* TOUCH DRAG AND DROP FOR IPHONE, ANDROID AND IPAD */
+function setupTouchDragAndDrop() {
+  const products = document.querySelectorAll(
+    '.pastry-item[data-asset-id], .drink-btn[data-asset-id]'
+  );
+
+  const basket = document.getElementById('boxGrid');
+
+  let activeProduct = null;
+  let ghost = null;
+  let startX = 0;
+  let startY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let dragging = false;
+  let pointerId = null;
+
+  const DRAG_THRESHOLD = 8;
+
+  function createGhost(product, x, y) {
+    ghost = document.createElement('div');
+    ghost.className = 'touch-drag-ghost';
+
+    const image = document.createElement('img');
+    image.src = CUTOUT_ASSETS[product.dataset.assetId];
+    image.alt = '';
+
+    const label = document.createElement('span');
+    label.textContent = product.dataset.name;
+
+    ghost.appendChild(image);
+    ghost.appendChild(label);
+
+    document.body.appendChild(ghost);
+    moveGhost(x, y);
+  }
+
+  function moveGhost(x, y) {
+    if (!ghost) return;
+
+    ghost.style.left = `${x}px`;
+    ghost.style.top = `${y}px`;
+
+    const boxRect = basket.getBoundingClientRect();
+    const overBox =
+      x >= boxRect.left &&
+      x <= boxRect.right &&
+      y >= boxRect.top &&
+      y <= boxRect.bottom;
+
+    ghost.classList.toggle('drag-invalid', !overBox);
+    basket.classList.toggle('drag-over', overBox);
+  }
+
+  function clearTouchDrag() {
+    if (ghost) {
+      ghost.remove();
+      ghost = null;
+    }
+
+    if (activeProduct) {
+      activeProduct.classList.remove('dragging');
+    }
+
+    basket.classList.remove('drag-over');
+
+    activeProduct = null;
+    dragging = false;
+    pointerId = null;
+  }
+
+  products.forEach(product => {
+    product.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse') return;
+      if (event.button !== 0) return;
+
+      activeProduct = product;
+      pointerId = event.pointerId;
+
+      startX = event.clientX;
+      startY = event.clientY;
+      currentX = event.clientX;
+      currentY = event.clientY;
+      dragging = false;
+    });
+
+    product.addEventListener('pointermove', event => {
+      if (!activeProduct || event.pointerId !== pointerId) return;
+
+      currentX = event.clientX;
+      currentY = event.clientY;
+
+      const distance = Math.hypot(
+        currentX - startX,
+        currentY - startY
+      );
+
+      if (!dragging && distance > DRAG_THRESHOLD) {
+        dragging = true;
+        activeProduct.classList.add('dragging');
+        createGhost(activeProduct, currentX, currentY);
+      }
+
+      if (dragging) {
+        event.preventDefault();
+        moveGhost(currentX, currentY);
+      }
+    });
+
+    product.addEventListener('pointerup', event => {
+      if (!activeProduct || event.pointerId !== pointerId) return;
+
+      if (dragging) {
+        const boxRect = basket.getBoundingClientRect();
+
+        const droppedInsideBox =
+          currentX >= boxRect.left &&
+          currentX <= boxRect.right &&
+          currentY >= boxRect.top &&
+          currentY <= boxRect.bottom;
+
+        if (droppedInsideBox) {
+          addItem(
+            activeProduct.dataset.name,
+            Number(activeProduct.dataset.price),
+            activeProduct.dataset.assetId
+          );
+        }
+
+        clearTouchDrag();
+      } else {
+        /*
+          A short tap is handled by the existing onclick
+          on the pastry or drink button.
+        */
+        clearTouchDrag();
+      }
+    });
+
+    product.addEventListener('pointercancel', () => {
+      clearTouchDrag();
+    });
+
+    product.addEventListener('lostpointercapture', () => {
+      if (activeProduct === product) {
+        clearTouchDrag();
+      }
+    });
+  });
+
+  /* Prevent accidental page selection while actively dragging */
+  document.addEventListener('contextmenu', event => {
+    if (dragging) event.preventDefault();
+  });
+}
+
+/* RENDER BOX AND TOTAL */
+function updateUI() {
+  const slots = document.querySelectorAll('.box-slot');
+
+  slots.forEach((slot, idx) => {
+    slot.innerHTML = '';
+    slot.classList.remove('filled');
+
+    const item = boxItems[idx];
+
+    if (item) {
+      const img = document.createElement('img');
+      img.className = 'box-slot-cutout';
+      img.src = CUTOUT_ASSETS[item.assetId];
+      img.alt = item.name;
+
+      slot.appendChild(img);
+      slot.classList.add('filled');
+
+      if (item.quantity > 1) {
+        const quantityBadge = document.createElement('span');
+        quantityBadge.className = 'quantity-badge';
+        quantityBadge.textContent = `×${item.quantity}`;
+        slot.appendChild(quantityBadge);
+      }
+    }
+  });
+
+  const total = boxItems.reduce(
+    (sum, item) => sum + (item.price * item.quantity), 0
+  );
+
+  const totalQuantity = getTotalQuantity();
+
+  document.getElementById('totalDisplay').textContent =
+    `$${total.toFixed(2)}`;
+
+  document.getElementById('boxCount').textContent =
+    totalQuantity;
+
+  const checkoutBtn = document.getElementById('checkoutBtn');
+  const statusText = document.getElementById('statusText');
+
+  if (totalQuantity > 0) {
+    checkoutBtn.disabled = false;
+    statusText.textContent = `${totalQuantity} items in your box`;
+  } else {
+    checkoutBtn.disabled = true;
+    statusText.textContent = "Your box is empty";
+  }
+}
+
+/* CHECKOUT */
+function openCheckout() {
+  if (boxItems.length === 0) return;
+
+  const summaryList = document.getElementById('summaryList');
+  summaryList.innerHTML = '';
+
+  let total = 0;
+
+  boxItems.forEach(item => {
+    const lineTotal = item.price * item.quantity;
+    total += lineTotal;
+
+    summaryList.innerHTML += `
+      <div class="summary-row">
+        <span>${item.quantity}x ${item.name}</span>
+        <span>$${lineTotal.toFixed(2)}</span>
+      </div>
+    `;
+  });
+
+  document.getElementById('modalTotal').textContent =
+    `$${total.toFixed(2)}`;
+
+  document.getElementById('checkoutStep').style.display = 'grid';
+  document.getElementById('confirmStep').style.display = 'none';
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function changeTime(dir) {
+  currentSlotIndex =
+    (currentSlotIndex + dir + pickupSlots.length) % pickupSlots.length;
+
+  document.getElementById('pickupTime').textContent =
+    pickupSlots[currentSlotIndex];
+}
+
+function confirmOrder() {
+  document.getElementById('confirmedTime').textContent =
+    pickupSlots[currentSlotIndex];
+
+  document.getElementById('checkoutStep').style.display = 'none';
+  document.getElementById('confirmStep').style.display = 'grid';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+function resetStore() {
+  boxItems = [];
+  updateUI();
+  closeModal();
+}
+
+/* INITIALIZE BOTH DRAG SYSTEMS */
+setupDesktopDragAndDrop();
+setupTouchDragAndDrop();
+</script>
+
+</body>
+</html>
